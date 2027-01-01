@@ -15,3 +15,4 @@ button{font:inherit;font-size:13px;border:1px solid var(--bd);background:#fafafa
 button.on.ok{background:var(--ok);color:#fff}button.on.bad{background:var(--bad);color:#fff}
 .bar{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid var(--bd);font-size:13px}
 button.primary{background:#0a0a0a;color:#fff;border-color:#0a0a0a}.report{min-height:200px;font-size:11px;font-family:ui-monospace,monospace}
+.ind{margin-top:6px}.ind button{margin:0 6px 0 0}

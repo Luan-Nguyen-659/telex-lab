@@ -8,12 +8,13 @@ import { ListPlugin } from '@lexical/react/LexicalListPlugin';
 import { TabIndentationPlugin } from '@lexical/react/LexicalTabIndentationPlugin';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import { ListNode, ListItemNode, $createListNode, $createListItemNode } from '@lexical/list';
-import { $getRoot } from 'lexical';
+import { $getRoot, KEY_TAB_COMMAND, INDENT_CONTENT_COMMAND, OUTDENT_CONTENT_COMMAND, COMMAND_PRIORITY_HIGH } from 'lexical';
+import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import './style.css';
 
-const VERSION = '1.0';
+const VERSION = '1.1';
 const TARGET = 'Hôm nay tôi mua cổ phiếu FPT, đường dài thì ổn; nghĩ kỹ rồi hãy quyết định. Người già ở Huế ăn bưởi, phở, chè. Thuở ấy Ưu và Đạt thức khuya';
 const HINT = 'Hoomf nay tooi mua coor phieeus FPT, dduwowngf daif thif oonr; nghix kyx roofi hayx quyeets ddinhj. Nguwowif giaf owr Huees awn buwowir, phowr, chef. Thuowr aays Uwu vaf DDatj thuwcs khuya';
 const PANELS = [
@@ -100,6 +101,15 @@ function PRaw({ id }) { return <textarea data-edit rows={4} defaultValue="" onIn
 function PCE({ id }) { const [v, setV] = useState(''); useEffect(() => analyse(id, v), [v]); return <div data-edit className="ce" contentEditable suppressContentEditableWarning onInput={e => setV(e.currentTarget.innerText)}>{v}</div>; }
 function depthOf(el) { let max = 0; el.querySelectorAll('li').forEach(li => { let d = 0, n = li; while (n && n !== el) { if (n.tagName === 'UL' || n.tagName === 'OL') d++; n = n.parentElement; } max = Math.max(max, d); }); return max; }
 function textOf(el) { return el ? el.innerText : ''; }
+function LexTabs() {
+  const [editor] = useLexicalComposerContext();
+  useEffect(() => editor.registerCommand(KEY_TAB_COMMAND, e => { e.preventDefault(); return editor.dispatchCommand(e.shiftKey ? OUTDENT_CONTENT_COMMAND : INDENT_CONTENT_COMMAND, undefined); }, COMMAND_PRIORITY_HIGH), [editor]);
+  return <IndentBtns onIn={() => editor.dispatchCommand(INDENT_CONTENT_COMMAND, undefined)} onOut={() => editor.dispatchCommand(OUTDENT_CONTENT_COMMAND, undefined)} />;
+}
+function IndentBtns({ onIn, onOut }) {
+  const keep = e => e.preventDefault();
+  return <div className="ind"><button onMouseDown={keep} onTouchStart={keep} onClick={onOut}>← Lùi</button><button onMouseDown={keep} onTouchStart={keep} onClick={onIn}>Thụt →</button><span className="muted"> (iPhone không có phím Tab: dùng 2 nút này)</span></div>;
+}
 function PLexical({ id }) {
   const wrap = useRef(null);
   const cfg = { namespace: 'telex', nodes: [ListNode, ListItemNode], onError: e => console.error(e), theme: { list: { nested: { listitem: 'nested-li' } } },
@@ -108,14 +118,14 @@ function PLexical({ id }) {
   useEffect(() => { const el = wrap.current; const mo = new MutationObserver(onMut); mo.observe(el, { subtree: true, childList: true, characterData: true }); return () => mo.disconnect(); }, []);
   return <div ref={wrap}><LexicalComposer initialConfig={cfg}>
     <RichTextPlugin contentEditable={<ContentEditable data-edit className="ce" />} placeholder={null} ErrorBoundary={LexicalErrorBoundary} />
-    <HistoryPlugin /><ListPlugin /><TabIndentationPlugin />
+    <HistoryPlugin /><ListPlugin /><LexTabs />
   </LexicalComposer></div>;
 }
 function PTiptap({ id }) {
   const editor = useEditor({ extensions: [StarterKit], content: '<ul><li><p></p></li></ul>',
     onUpdate: ({ editor }) => analyse(id, editor.view.dom.innerText, { depth: depthOf(editor.view.dom) }),
     editorProps: { attributes: { class: 'ce', 'data-edit': '1' } } });
-  return <EditorContent editor={editor} />;
+  return <><EditorContent editor={editor} /><IndentBtns onIn={() => editor && editor.chain().focus().sinkListItem('listItem').run()} onOut={() => editor && editor.chain().focus().liftListItem('listItem').run()} /></>;
 }
 const COMP = { textarea: PTextarea, input: PInput, ce: PCE, lexical: PLexical, tiptap: PTiptap, raw: PRaw };
 
